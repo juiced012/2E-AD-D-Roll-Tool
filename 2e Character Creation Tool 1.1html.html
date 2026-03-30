@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Method VI — Character Roller</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Georgia',serif;background:#1a1208;color:#e8dfc8;min-height:100vh;padding:2rem 1rem;display:flex;justify-content:center}
+.page{width:100%;max-width:680px}
+h1{font-family:'Palatino Linotype','Book Antiqua',Palatino,serif;font-size:22px;font-weight:normal;color:#d4aa60;letter-spacing:.04em;margin-bottom:4px}
+.subtitle{font-size:13px;color:#8a7d60;margin-bottom:1.5rem;line-height:1.5;font-style:italic}
+.card{background:#231b0e;border:1px solid #3d3020;border-radius:6px;padding:1.25rem 1.5rem;margin-bottom:1rem}
+.sechd{font-size:10px;color:#8a7d60;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;font-family:Georgia,serif}
+.divider{border:none;border-top:1px solid #3d3020;margin:14px 0}
+.btn{padding:6px 16px;border-radius:4px;border:1px solid #5a4a2a;background:#2e2210;font-size:13px;cursor:pointer;color:#d4aa60;font-family:Georgia,serif;font-weight:normal;transition:background .1s,border-color .1s}
+.btn:hover{background:#3d3018;border-color:#d4aa60}
+.btn:disabled{opacity:.35;cursor:default}
+.btn-primary{background:#3d2e10;border-color:#d4aa60;color:#f0d080}
+.btn-primary:hover{background:#4e3c14}
+.btn-sm{padding:4px 10px;font-size:11px}
+.die-btn{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:3px;border:1px solid #6a5020;background:#2a1f0e;font-size:18px;font-weight:normal;cursor:pointer;color:#c8a050;font-family:'Palatino Linotype',serif;user-select:none;transition:transform .08s,box-shadow .08s;box-shadow:0 3px 0 #0e0a04,0 4px 6px rgba(0,0,0,0.6),inset 0 1px 0 rgba(180,140,60,0.15);position:relative}
+.die-btn:hover{background:#332510;transform:translateY(-1px);box-shadow:0 4px 0 #0e0a04,0 5px 8px rgba(0,0,0,0.6),inset 0 1px 0 rgba(180,140,60,0.2)}
+.die-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #0e0a04,0 2px 3px rgba(0,0,0,0.5)}
+.die-btn.used{background:#1a1408;border-color:#2a2010;color:#3a3020;cursor:default;box-shadow:0 1px 0 #0a0804,inset 0 1px 3px rgba(0,0,0,0.4);transform:none}
+.die-btn.selected{background:#2e2210;border:1px solid #c8a050;color:#f0d070;box-shadow:0 3px 0 #0e0a04,0 4px 6px rgba(0,0,0,0.6),0 0 8px rgba(180,140,40,0.25),inset 0 1px 0 rgba(180,140,60,0.2);transform:translateY(-1px)}
+.ability-row{display:flex;align-items:center;gap:8px;margin:6px 0}
+.ability-label{font-size:11px;color:#8a7d60;width:34px;flex-shrink:0;letter-spacing:.06em}
+.ability-score{font-size:20px;font-family:'Palatino Linotype',serif;width:32px;text-align:center;color:#d4aa60}
+.ability-score.fail{color:#c04040}
+.ability-score.maxed{color:#60a060}
+.bar-track{flex:1;height:5px;background:#2e2518;border-radius:2px;overflow:hidden}
+.bar-fill{height:100%;border-radius:2px;background:#8a6a20;transition:width .2s}
+.bar-fill.fail{background:#7a2020}
+.bar-fill.maxed{background:#3a7a3a}
+.assign-btn{padding:3px 10px;border-radius:3px;border:1px solid #3d3020;background:#231b0e;font-size:11px;cursor:pointer;color:#b09050;font-family:Georgia,serif;white-space:nowrap;transition:background .1s}
+.assign-btn:hover{background:#2e2518}
+.assign-btn:disabled{opacity:.3;cursor:default}
+.adj-badge{font-size:11px;padding:2px 6px;border-radius:3px;font-weight:normal}
+.adj-pos{background:#1a2e1a;color:#70b070;border:1px solid #2a4a2a}
+.adj-neg{background:#2e1a1a;color:#c07070;border:1px solid #4a2a2a}
+.race-select{padding:6px 10px;border-radius:4px;border:1px solid #5a4a2a;background:#2e2210;font-size:13px;color:#d4aa60;cursor:pointer;font-family:Georgia,serif}
+.race-select:focus{outline:none;border-color:#d4aa60}
+.req-pill{font-size:11px;padding:2px 7px;border-radius:10px;border:1px solid #3d3020;background:#2e2518;color:#8a7d60}
+.req-pill.met{background:#1a2e1a;color:#70b070;border-color:#2a4a2a}
+.req-pill.unmet{background:#2e1a1a;color:#c07070;border-color:#4a2a2a}
+.msg{font-size:12px;min-height:16px;margin:4px 0;font-style:italic}
+.msg.warn{color:#c09030}
+.msg.ok{color:#60a060}
+.msg.err{color:#c04040}
+.class-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;margin-top:6px}
+.class-card{padding:8px 11px;border-radius:4px;border:1px solid #3d3020;background:#1e1608;font-size:12px;cursor:pointer;color:#c0a870;position:relative;transition:background .1s;font-family:Georgia,serif}
+.class-card:hover{background:#2e2518}
+.class-card.selected{border:1px solid #d4aa60;background:#2e2210;color:#f0d080}
+.class-card.unavailable{opacity:.4;cursor:default;color:#5a5040;background:#1a1408}
+.class-card.unavailable:hover{background:#1a1408}
+.class-name{font-weight:normal;font-size:13px;font-family:'Palatino Linotype',serif}
+.class-sub{font-size:10px;color:#7a6a48;margin-top:2px;font-style:italic}
+.class-card.selected .class-sub{color:#a08840}
+.class-card.unavailable .class-name,.class-card.unavailable .class-sub{color:#4a4030}
+.tip{display:none;position:absolute;z-index:10;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#2e2210;border:1px solid #5a4a2a;border-radius:4px;padding:7px 10px;font-size:11px;color:#c0a870;width:210px;white-space:normal;line-height:1.5;pointer-events:none;font-style:italic}
+.class-card:hover .tip{display:block}
+.specialist-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:5px;margin:6px 0 0 16px;padding:10px;border-radius:4px;border:1px solid #3d3020;background:#1a1208}
+.spec-label{font-size:10px;color:#8a7d60;margin-bottom:6px;letter-spacing:.08em;text-transform:uppercase;grid-column:1/-1}
+.controls{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="card">
+    <h1>Method VI</h1>
+    <p class="subtitle">Each ability begins at 8. Roll seven dice and give each one freely to an ability of your choosing. All points on a die must go to the same ability, and none may be raised beyond 18. When you are satisfied with your scores, select your race and apply its adjustments. Then choose your class, and finalize your character when you are ready.</p>
+
+    <div class="controls">
+      <p class="sechd" style="margin:0">Dice pool</p>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-sm" id="undoBtn" disabled>↩ undo</button>
+        <button class="btn btn-sm" id="saveRollBtn" disabled>💾 save roll</button>
+        <button class="btn btn-sm" id="loadRollBtn" disabled>↑ load roll</button>
+        <button class="btn btn-primary" id="rollBtn">Roll</button>
+      </div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:4px;min-height:44px;align-items:center" id="diceArea">
+      <span style="font-size:13px;color:#5a5040;font-style:italic">Press "Roll" to begin</span>
+    </div>
+    <div class="msg" id="diceMsg"></div>
+
+    <div class="divider"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+      <p class="sechd" style="margin:0">Ability scores</p>
+      <span style="font-size:12px;color:#8a7d60;font-style:italic">Total: <span id="scoreTotal" style="color:#d4aa60;font-family:'Palatino Linotype',serif;font-size:14px">48</span></span>
+    </div>
+    <div id="abilities"></div>
+
+    <div class="divider"></div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <p class="sechd" style="margin:0">Race</p>
+      <select class="race-select" id="raceSelect">
+        <option value="">— select after rolling —</option>
+        <option value="aasimar">Aasimar</option>
+        <option value="bariaur_m">Bariaur (Male)</option>
+        <option value="bariaur_f">Bariaur (Female)</option>
+        <option value="dwarf">Dwarf</option>
+        <option value="elf">Elf</option>
+        <option value="genasi_air">Genasi — Air</option>
+        <option value="genasi_earth">Genasi — Earth</option>
+        <option value="genasi_fire">Genasi — Fire</option>
+        <option value="genasi_water">Genasi — Water</option>
+        <option value="githzerai">Githzerai</option>
+        <option value="gnome">Gnome</option>
+        <option value="halfelf">Half-Elf</option>
+        <option value="halfling">Halfling</option>
+        <option value="human">Human</option>
+        <option value="modron">Modron</option>
+        <option value="tiefling">Tiefling</option>
+      </select>
+      <button class="btn" id="applyBtn" disabled>Apply racial bonuses</button>
+    </div>
+    <div style="margin-top:8px" id="raceInfo"></div>
+    <div class="msg" id="raceMsg"></div>
+
+    <div class="divider"></div>
+    <p class="sechd">Class</p>
+    <div id="classSection"><span style="font-size:13px;color:#5a5040;font-style:italic">Select a race first</span></div>
+    <div class="msg" id="classMsg"></div>
+
+    <div style="margin-top:10px">
+      <button class="btn btn-primary" id="finalizeBtn" disabled style="width:100%">Finalize</button>
+    </div>
+
+    <div id="receiptSection" style="display:none;margin-top:14px">
+      <div class="divider"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <p class="sechd" style="margin:0">Character record</p>
+        <button class="btn btn-sm" id="copyReceiptBtn">Copy</button>
+      </div>
+      <pre id="receiptText" style="font-family:Georgia,serif;font-size:12px;color:#8a7d60;white-space:pre-wrap;line-height:1.8;background:#1a1208;border:1px solid #2e2518;border-radius:4px;padding:12px 14px;user-select:all"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+const ABILITIES=['Strength','Dexterity','Constitution','Intelligence','Wisdom','Charisma'];
+const ABBR=['STR','DEX','CON','INT','WIS','CHA'];
+const BASE=8;
+
+const RACES={
+  dwarf:       {req:[8,3,11,3,3,3],  max:[18,17,18,18,18,17],adj:[0,0,1,0,0,-1], note:''},
+  elf:         {req:[3,6,7,8,3,8],   max:[18,18,18,18,18,18],adj:[0,1,-1,0,0,0], note:''},
+  gnome:       {req:[6,3,8,6,3,3],   max:[18,18,18,18,18,18],adj:[0,0,0,1,-1,0], note:''},
+  halfelf:     {req:[3,6,6,4,3,3],   max:[18,18,18,18,18,18],adj:[0,0,0,0,0,0],  note:''},
+  halfling:    {req:[7,7,10,6,3,3],  max:[18,18,18,18,17,18],adj:[-1,1,0,0,0,0], note:'Halfling fighters do not roll for exceptional Strength.'},
+  aasimar:     {req:[8,5,5,11,11,13],max:[18,18,18,18,18,18],adj:[1,0,-2,0,1,0],altAdj:[0,0,-2,0,1,1],  note:'May add +1 to Charisma rather than Strength.'},
+  bariaur_m:   {req:[10,3,11,3,3,3], max:[18,18,18,18,17,18],adj:[1,-1,0,1,-1,0],note:''},
+  bariaur_f:   {req:[3,3,5,9,11,3],  max:[18,17,18,18,18,18],adj:[-1,-1,0,1,1,0], note:''},
+  genasi_air:  {req:[3,9,3,5,3,3],   max:[18,18,18,18,18,18],adj:[0,1,0,1,-1,-1],note:''},
+  genasi_earth:{req:[9,3,9,3,3,3],   max:[18,18,18,18,18,18],adj:[1,0,1,0,-1,-1],note:''},
+  genasi_fire: {req:[3,5,3,5,3,3],   max:[18,18,18,18,18,18],adj:[0,0,0,1,0,-1], note:''},
+  genasi_water:{req:[5,5,5,5,3,3],   max:[18,18,18,18,18,18],adj:[0,0,1,0,0,-1], note:''},
+  githzerai:   {req:[3,7,3,9,3,3],   max:[18,18,18,18,18,18],adj:[-1,1,0,1,-1,0], note:''},
+  human:       {req:[3,3,3,3,3,3],   max:[18,18,18,18,18,18],adj:[0,0,0,0,0,0],  note:''},
+  modron:      {req:[9,3,7,3,3,3],   max:[18,18,18,18,18,17],adj:[0,-1,1,1,0,-1], note:''},
+  tiefling:    {req:[3,7,3,9,3,9],   max:[18,18,18,18,18,18],adj:[-1,0,0,1,-1,1],note:''},
+};
+
+const CLASS_REQ={
+  fighter:[9,0,0,0,0,0],paladin:[12,0,9,0,13,17],ranger:[13,13,14,0,14,0],
+  mage:[0,0,0,9,0,0],cleric:[0,0,0,0,9,0],druid:[0,0,0,0,12,15],
+  thief:[0,9,0,0,0,0],bard:[0,12,0,13,0,15],
+};
+
+const SPECIALISTS={
+  abjurer:    {req:[0,0,0,0,15,0],note:'15 Wis required'},
+  conjurer:   {req:[0,0,15,0,0,0],note:'15 Con required'},
+  diviner:    {req:[0,0,0,0,16,0],note:'16 Wis required'},
+  enchanter:  {req:[0,0,0,0,0,16],note:'16 Cha required'},
+  illusionist:{req:[0,16,0,0,0,0],note:'16 Dex required'},
+  invoker:    {req:[0,0,16,0,0,0],note:'16 Con required'},
+  necromancer:{req:[0,0,0,0,16,0],note:'16 Wis required'},
+  transmuter: {req:[0,15,0,0,0,0],note:'15 Dex required'},
+};
+
+const LEVEL_LIMITS={
+  human:       {fighter:0,ranger:0,paladin:0,mage:0,cleric:0,druid:0,thief:0,bard:0},
+  dwarf:       {fighter:9,ranger:null,paladin:null,mage:null,cleric:null,druid:null,thief:9,bard:null},
+  elf:         {fighter:7,ranger:null,paladin:null,mage:11,cleric:null,druid:null,thief:10,bard:null},
+  gnome:       {fighter:6,ranger:null,paladin:null,mage:null,cleric:null,druid:null,thief:8,bard:null},
+  halfelf:     {fighter:8,ranger:8,paladin:null,mage:8,cleric:5,druid:6,thief:12,bard:null},
+  halfling:    {fighter:6,ranger:null,paladin:null,mage:null,cleric:null,druid:null,thief:15,bard:null},
+  aasimar:     {fighter:14,ranger:14,paladin:14,mage:14,cleric:12,druid:15,thief:15,bard:9},
+  bariaur_m:   {fighter:13,ranger:13,paladin:13,mage:13,cleric:13,druid:null,thief:null,bard:null},
+  bariaur_f:   {fighter:13,ranger:13,paladin:13,mage:13,cleric:13,druid:null,thief:null,bard:null},
+  genasi_air:  {fighter:10,ranger:null,paladin:null,mage:null,cleric:15,druid:15,thief:null,bard:null},
+  genasi_earth:{fighter:15,ranger:null,paladin:null,mage:null,cleric:13,druid:null,thief:null,bard:null},
+  genasi_fire: {fighter:12,ranger:null,paladin:null,mage:null,cleric:16,druid:null,thief:null,bard:null},
+  genasi_water:{fighter:12,ranger:null,paladin:null,mage:null,cleric:14,druid:null,thief:15,bard:null},
+  githzerai:   {fighter:9,ranger:null,paladin:null,mage:14,cleric:null,druid:null,thief:12,bard:null},
+  modron:      {fighter:9,ranger:null,paladin:null,mage:null,cleric:10,druid:null,thief:null,bard:null},
+  tiefling:    {fighter:12,ranger:null,paladin:null,mage:null,cleric:null,druid:null,thief:15,bard:null},
+};
+
+const MULTI_CLASSES={
+  dwarf:['fighter/thief','fighter/cleric'],
+  elf:['fighter/mage','fighter/thief','mage/thief','fighter/mage/thief'],
+  gnome:['fighter/cleric','fighter/illusionist','fighter/thief','cleric/illusionist','cleric/thief','illusionist/thief'],
+  halfelf:['fighter/cleric','fighter/mage','fighter/thief','fighter/mage/cleric','cleric/mage','cleric/ranger','thief/mage'],
+  halfling:['fighter/thief'],
+  aasimar:['fighter/cleric','fighter/mage','fighter/bard','ranger/mage','ranger/cleric','mage/cleric','mage/thief', 'mage/bard','cleric/bard'],
+  bariaur_m:[],bariaur_f:[],
+  genasi_air:['fighter/cleric','fighter/wizards'],genasi_earth:[],genasi_fire:['fighter/mage'],genasi_water:['fighter/cleric','fighter/thieves'],
+  githzerai:['fighter/mage'],
+  human:[],modron:[],tiefling:['fighter/mage','fighter/cleric','fighter/thief','mage/thief','cleric/thief'],
+};
+
+function getSingleClasses(r){const ll=LEVEL_LIMITS[r]||{};return Object.keys(ll).filter(c=>ll[c]!==null);}
+function classLevelStr(r,cls){const v=(LEVEL_LIMITS[r]||{})[cls];if(v===null||v===undefined)return null;return v===0?'unlimited':'cap: '+v;}
+function checkClassReq(cls,sc){const req=CLASS_REQ[cls];if(!req)return[];return req.map((r,i)=>r>0&&sc[i]<r?`${ABBR[i]} ${sc[i]} < ${r}`:null).filter(Boolean);}
+function checkSpecReq(spec,sc){const s=SPECIALISTS[spec];if(!s)return[];return s.req.map((r,i)=>r>0&&sc[i]<r?`${ABBR[i]} ${sc[i]} < ${r}`:null).filter(Boolean);}
+function multiClassReqs(combo,sc){
+  const parts=combo.split('/');let fails=[];
+  for(const p of parts){
+    if(p==='illusionist'){checkSpecReq('illusionist',sc).forEach(f=>fails.push('Illusionist: '+f));}
+    else{checkClassReq(p,sc).forEach(x=>fails.push(p.charAt(0).toUpperCase()+p.slice(1)+': '+x));}
+  }
+  return fails;
+}
+
+let scores,dice,selectedDie,history,bonusApplied,selectedClass,aasimarAltBonus,rollCount,overrideCount,hasRolled;
+
+function init(){scores=ABILITIES.map(()=>BASE);dice=[];selectedDie=null;history=[];bonusApplied=false;selectedClass=null;aasimarAltBonus=false;rollCount=0;overrideCount=0;hasRolled=false;document.getElementById('raceSelect').value='';render();}
+function rollDice(){scores=ABILITIES.map(()=>BASE);dice=Array.from({length:7},()=>Math.ceil(Math.random()*6));selectedDie=null;history=[];bonusApplied=false;selectedClass=null;aasimarAltBonus=false;rollCount++;hasRolled=true;document.getElementById('raceSelect').value='';render();}
+function getRaceKey(){return document.getElementById('raceSelect').value||null;}
+function getRace(){const k=getRaceKey();return k?RACES[k]:null;}
+function allReqMet(race){return scores.every((s,i)=>s>=race.req[i]);}
+
+const SAVE_KEY='2e_saved_roll';
+function saveRoll(){if(!dice.length)return;localStorage.setItem(SAVE_KEY,JSON.stringify(dice));render();}
+function loadRoll(){const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;scores=ABILITIES.map(()=>BASE);dice=JSON.parse(raw);selectedDie=null;history=[];bonusApplied=false;selectedClass=null;document.getElementById('raceSelect').value='';render();}
+function hasSavedRoll(){return!!localStorage.getItem(SAVE_KEY);}
+function render(){renderDice();renderAbilities();renderRaceInfo();renderMessages();renderClasses();document.getElementById('undoBtn').disabled=history.length===0;document.getElementById('saveRollBtn').disabled=!dice.length;document.getElementById('loadRollBtn').disabled=!hasSavedRoll();const unassignedSum=dice.filter(d=>d!==null).reduce((a,b)=>a+b,0);document.getElementById('scoreTotal').textContent=scores.reduce((a,b)=>a+b,0)+unassignedSum;const race=getRace();document.getElementById('applyBtn').disabled=!(race&&!bonusApplied&&allReqMet(race));const canFinalize=bonusApplied&&!!selectedClass&&hasRolled;document.getElementById('finalizeBtn').disabled=!canFinalize;if(!canFinalize){document.getElementById('receiptSection').style.display='none';}}
+
+function renderDice(){
+  const area=document.getElementById('diceArea');
+  if(!dice.length){area.innerHTML='<span style="font-size:13px;color:#5a5040;font-style:italic">Press "Roll" to begin</span>';return;}
+  area.innerHTML=dice.map((d,i)=>{let cls='die-btn';if(d===null)cls+=' used';else if(selectedDie===i)cls+=' selected';return`<button class="${cls}" onclick="selectDie(${i})" ${d===null?'disabled':''}>${d===null?'—':d}</button>`;}).join('');
+}
+
+function renderAbilities(){
+  const race=getRace();
+  document.getElementById('abilities').innerHTML=ABILITIES.map((name,i)=>{
+    const s=scores[i];const pct=Math.round(((s-BASE)/10)*100);
+    const fail=race&&!bonusApplied&&s<race.req[i];const maxed=s===18;
+    const barCls='bar-fill'+(fail?' fail':maxed?' maxed':'');const scoreCls='ability-score'+(fail?' fail':maxed?' maxed':'');
+    const adjD=(race&&!bonusApplied&&race.adj[i]!==0)?`<span class="adj-badge ${race.adj[i]>0?'adj-pos':'adj-neg'}">${race.adj[i]>0?'+':''}${race.adj[i]}</span>`:'';
+    const maxD=race?`<span style="font-size:10px;color:#5a5040">/${race.max[i]}</span>`:'';
+    return`<div class="ability-row"><span class="ability-label">${ABBR[i]}</span><span class="${scoreCls}" title="Double-click to edit" style="cursor:default" ondblclick="startOverride(${i},this)">${s}</span>${adjD}${maxD}<div class="bar-track"><div class="${barCls}" style="width:${Math.max(0,pct)}%"></div></div><button class="assign-btn" onclick="assignDie(${i})" ${selectedDie===null||!dice.length||dice[selectedDie]===null||bonusApplied?'disabled':''}>+ assign</button></div>`;
+  }).join('');
+}
+
+function renderRaceInfo(){
+  const race=getRace();const el=document.getElementById('raceInfo');if(!race){el.innerHTML='';return;}
+  const reqPills=ABILITIES.map((n,i)=>{if(race.req[i]<=3)return'';const met=scores[i]>=race.req[i];return`<span class="req-pill ${met?'met':'unmet'}">${ABBR[i]} ≥${race.req[i]}</span>`;}).join('');
+  const adjPills=ABILITIES.map((n,i)=>{if(race.adj[i]===0)return'';return`<span class="adj-badge ${race.adj[i]>0?'adj-pos':'adj-neg'}" style="font-size:12px">${ABBR[i]} ${race.adj[i]>0?'+':''}${race.adj[i]}</span>`;}).join('');
+  const isAasimar=getRaceKey()==='aasimar';
+  const activeAdj=(isAasimar&&aasimarAltBonus&&race.altAdj)?race.altAdj:race.adj;
+  const adjPillsActive=ABILITIES.map((n,i)=>{if(activeAdj[i]===0)return'';return`<span class="adj-badge ${activeAdj[i]>0?'adj-pos':'adj-neg'}" style="font-size:12px">${ABBR[i]} ${activeAdj[i]>0?'+':''}${activeAdj[i]}</span>`;}).join('');
+  const aasimarToggle=isAasimar&&!bonusApplied?`<div style="margin-top:6px;display:flex;align-items:center;gap:8px"><span style="font-size:11px;color:#8a7d60">Bonus:</span><button onclick="aasimarAltBonus=false;render()" style="padding:2px 8px;border-radius:3px;border:1px solid ${!aasimarAltBonus?'#c8a050':'#3d3020'};background:${!aasimarAltBonus?'#2e2210':'#1e1608'};color:${!aasimarAltBonus?'#f0d070':'#8a7d60'};font-size:11px;cursor:pointer;font-family:Georgia,serif">+1 STR</button><button onclick="aasimarAltBonus=true;render()" style="padding:2px 8px;border-radius:3px;border:1px solid ${aasimarAltBonus?'#c8a050':'#3d3020'};background:${aasimarAltBonus?'#2e2210':'#1e1608'};color:${aasimarAltBonus?'#f0d070':'#8a7d60'};font-size:11px;cursor:pointer;font-family:Georgia,serif">+1 CHA</button></div>`:'';
+  el.innerHTML=`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:5px">${(bonusApplied?adjPillsActive:adjPills)||'<span style="font-size:12px;color:#8a7d60;font-style:italic">No stat adjustments</span>'}</div>${reqPills?`<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:4px">${reqPills}</div>`:''}${aasimarToggle}${bonusApplied?'<p style="font-size:12px;color:#60a060;margin-top:3px">Racial adjustments applied.</p>':''}`;
+}
+
+function renderClasses(){
+  const raceKey=getRaceKey();const el=document.getElementById('classSection');
+  if(!raceKey||!bonusApplied){el.innerHTML=`<span style="font-size:13px;color:#5a5040;font-style:italic">${!raceKey?'Select a race first':'Apply racial bonuses first'}</span>`;return;}
+  const singleAvail=getSingleClasses(raceKey);const multiOptions=MULTI_CLASSES[raceKey]||[];
+  let html='<p class="sechd" style="margin-bottom:4px">Single class</p><div class="class-grid">';
+  const singleClasses=['fighter','paladin','ranger','mage','cleric','druid','thief','bard'];
+  for(const cls of singleClasses){
+    const raceLocked=!singleAvail.includes(cls);const abilFails=checkClassReq(cls,scores);const unavail=raceLocked||abilFails.length>0;
+    let reasons=[];if(raceLocked)reasons.push('Not available to this race.');if(abilFails.length)reasons.push('Ability scores too low: '+abilFails.join(', ')+'.');
+    const levelStr=!raceLocked?classLevelStr(raceKey,cls):null;
+    const tipText=unavail?reasons.join(' '):(levelStr&&levelStr!=='unlimited'?'Level '+levelStr:'Unlimited level progression');
+    const isSel=selectedClass===cls;
+    html+=`<div class="class-card${unavail?' unavailable':isSel?' selected':''}" onclick="${unavail?'':'selectClass(\''+cls+'\')'}"><div class="class-name">${cls.charAt(0).toUpperCase()+cls.slice(1)}</div>${levelStr&&!unavail?`<div class="class-sub">${levelStr}</div>`:''}<div class="tip">${tipText}</div></div>`;
+    if(cls==='mage'&&!raceLocked){
+      html+='</div><div class="specialist-grid"><div class="spec-label">Specialist wizards</div>';
+      for(const [sname,sdata] of Object.entries(SPECIALISTS)){
+        const sfails=checkSpecReq(sname,scores);const sunavail=sfails.length>0;
+        let sreasons=[];if(sfails.length)sreasons.push('Scores too low: '+sfails.join(', ')+'.');
+        const stip=sunavail?sreasons.join(' '):'Specialist mage — '+sdata.note;const sisSel=selectedClass==='spec_'+sname;
+        html+=`<div class="class-card${sunavail?' unavailable':sisSel?' selected':''}" onclick="${sunavail?'':'selectClass(\'spec_'+sname+'\')'}"><div class="class-name">${sname.charAt(0).toUpperCase()+sname.slice(1)}</div><div class="class-sub">${sdata.note}</div><div class="tip">${stip}</div></div>`;
+      }
+      html+='</div><div class="class-grid">';
+    }
+  }
+  html+='</div>';
+  if(raceKey!=='human'){
+    html+='<p class="sechd" style="margin-top:12px;margin-bottom:4px">Multi-class</p>';
+    if(!multiOptions.length){html+='<span style="font-size:12px;color:#5a5040;font-style:italic">No multi-class options for this race.</span>';}
+    else{
+      html+='<div class="class-grid">';
+      for(const combo of multiOptions){
+        const fails=multiClassReqs(combo,scores);const unavail=fails.length>0;
+        const tipText=unavail?'Ability scores too low: '+fails.join('; '):'Multi-class combination available';const isSel=selectedClass==='mc_'+combo;
+        html+=`<div class="class-card${unavail?' unavailable':isSel?' selected':''}" onclick="${unavail?'':'selectClass(\'mc_'+combo+'\')'}"><div class="class-name">${combo.split('/').map(p=>p.charAt(0).toUpperCase()+p.slice(1)).join('/')}</div><div class="tip">${tipText}</div></div>`;
+      }
+      html+='</div>';
+    }
+  }
+  el.innerHTML=html;
+}
+
+function renderMessages(){
+  const diceMsg=document.getElementById('diceMsg');const raceMsg=document.getElementById('raceMsg');const classMsg=document.getElementById('classMsg');
+  const remaining=dice.filter(d=>d!==null).length;
+  if(!dice.length){diceMsg.textContent='';diceMsg.className='msg';}
+  else if(remaining===0){diceMsg.textContent='All dice assigned.';diceMsg.className='msg ok';}
+  else if(selectedDie!==null&&dice[selectedDie]!==null){diceMsg.textContent=`Die [${dice[selectedDie]}] selected — click an ability to assign.`;diceMsg.className='msg';}
+  else{diceMsg.textContent=`${remaining} ${remaining===1?'die':'dice'} remaining.`;diceMsg.className='msg';}
+  const race=getRace();
+  if(!race||bonusApplied){raceMsg.textContent='';raceMsg.className='msg';}
+  else if(!allReqMet(race)){const fails=ABILITIES.map((_,i)=>scores[i]<race.req[i]?`${ABBR[i]} (need ${race.req[i]}, have ${scores[i]})`:null).filter(Boolean);raceMsg.textContent='Requirements not met: '+fails.join(', ')+'.';raceMsg.className='msg err';}
+  else{raceMsg.textContent='Requirements met — apply racial adjustments.';raceMsg.className='msg ok';}
+  if(selectedClass){const label=selectedClass.startsWith('mc_')?selectedClass.slice(3).split('/').map(p=>p.charAt(0).toUpperCase()+p.slice(1)).join('/'):selectedClass.startsWith('spec_')?selectedClass.slice(5).charAt(0).toUpperCase()+selectedClass.slice(6):selectedClass.charAt(0).toUpperCase()+selectedClass.slice(1);classMsg.textContent='Selected: '+label;classMsg.className='msg ok';}
+  else{classMsg.textContent='';classMsg.className='msg';}
+}
+
+function selectDie(i){if(dice[i]===null||bonusApplied)return;selectedDie=selectedDie===i?null:i;render();}
+function assignDie(abilityIdx){
+  if(selectedDie===null||dice[selectedDie]===null||bonusApplied)return;
+  const val=dice[selectedDie];const current=scores[abilityIdx];
+  if(current+val>18){const msg=document.getElementById('diceMsg');msg.textContent=`Can't assign ${val} to ${ABILITIES[abilityIdx]} — would exceed 18.`;msg.className='msg warn';return;}
+  history.push({type:'die',die:selectedDie,val,abilityIdx,prev:current});scores[abilityIdx]=current+val;dice[selectedDie]=null;selectedDie=null;render();
+}
+function undo(){
+  if(!history.length)return;
+  const last=history.pop();
+  if(last.type==='racial'){
+    scores=last.prevScores.slice();
+    bonusApplied=false;
+    selectedClass=null;
+  } else if(last.type==='override'){
+    scores[last.abilityIdx]=last.prev;overrideCount=Math.max(0,overrideCount-1);
+  } else {
+    scores[last.abilityIdx]=last.prev;
+    dice[last.die]=last.val;
+    selectedDie=null;
+  }
+  render();
+}
+function applyRacialBonuses(){const race=getRace();if(!race||bonusApplied||!allReqMet(race))return;history.push({type:'racial',prevScores:scores.slice(),altBonus:aasimarAltBonus});const adj=(getRaceKey()==='aasimar'&&aasimarAltBonus&&race.altAdj)?race.altAdj:race.adj;ABILITIES.forEach((_,i)=>{scores[i]=Math.min(race.max[i],scores[i]+adj[i]);});bonusApplied=true;selectedClass=null;render();}
+function selectClass(cls){selectedClass=selectedClass===cls?null:cls;render();}
+
+function startOverride(i,el){
+  const input=document.createElement('input');
+  input.type='number';input.min=3;input.max=25;input.value=scores[i];
+  input.style.cssText='width:38px;font-size:18px;font-family:Palatino Linotype,serif;background:#2e2210;border:1px solid #d4aa60;border-radius:3px;color:#f0d080;text-align:center;padding:0 2px;-moz-appearance:textfield';
+  el.replaceWith(input);input.focus();input.select();
+  function commit(){
+    const v=parseInt(input.value,10);
+    if(!isNaN(v)&&v>=3&&v<=25&&v!==scores[i]){history.push({type:'override',abilityIdx:i,prev:scores[i]});scores[i]=v;overrideCount++;}
+    render();
+  }
+  input.addEventListener('keydown',e=>{if(e.key==='Enter')commit();if(e.key==='Escape')render();});
+  input.addEventListener('blur',commit);
+}
+function generateReceipt(){
+  if(!bonusApplied||!selectedClass||!hasRolled)return;
+  const raceName=document.getElementById('raceSelect').options[document.getElementById('raceSelect').selectedIndex].text;
+  const clsLabel=selectedClass.startsWith('mc_')?selectedClass.slice(3).split('/').map(p=>p.charAt(0).toUpperCase()+p.slice(1)).join('/'):selectedClass.startsWith('spec_')?selectedClass.slice(5).charAt(0).toUpperCase()+selectedClass.slice(6):selectedClass.charAt(0).toUpperCase()+selectedClass.slice(1);
+  const now=new Date();
+  const dateStr=now.toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric'});
+  const timeStr=now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  const code=`R${rollCount}-O${overrideCount}`;
+  const scoreLines=ABILITIES.map((name,i)=>`${ABBR[i]}: ${scores[i]}`).join('\n');
+  const receipt=`${raceName} ${clsLabel}
+${scoreLines}
+${dateStr}, ${timeStr}
+Ref: ${code}`;
+  document.getElementById('receiptText').textContent=receipt;
+  document.getElementById('receiptSection').style.display='block';
+}
+document.getElementById('rollBtn').addEventListener('click',rollDice);
+document.getElementById('undoBtn').addEventListener('click',undo);
+document.getElementById('saveRollBtn').addEventListener('click',saveRoll);
+document.getElementById('loadRollBtn').addEventListener('click',loadRoll);
+document.getElementById('applyBtn').addEventListener('click',applyRacialBonuses);
+document.getElementById('finalizeBtn').addEventListener('click',generateReceipt);
+document.getElementById('copyReceiptBtn').addEventListener('click',()=>{
+  const txt=document.getElementById('receiptText').textContent;
+  navigator.clipboard.writeText(txt).then(()=>{
+    const btn=document.getElementById('copyReceiptBtn');
+    btn.textContent='Copied!';setTimeout(()=>{btn.textContent='Copy';},1800);
+  });
+});
+document.getElementById('raceSelect').addEventListener('change',()=>{
+  if(bonusApplied){
+    const racial=history.findLastIndex(h=>h.type==='racial');
+    if(racial!==-1){scores=history[racial].prevScores.slice();history.splice(racial,1);}
+    bonusApplied=false;
+  }
+  selectedClass=null;aasimarAltBonus=false;render();
+});
+init();
+</script>
+</body>
+</html>
